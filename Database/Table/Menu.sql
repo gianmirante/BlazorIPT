@@ -1,0 +1,8 @@
+﻿CREATE TABLE [dbo].[Menu]
+(
+    [Id] INT PRIMARY KEY IDENTITY(1,1),
+    [Code] NVARCHAR(50) NOT NULL UNIQUE,
+    [Name] NVARCHAR(255) NOT NULL,
+    [Price] DECIMAL(10, 2) NOT NULL,
+  
+);

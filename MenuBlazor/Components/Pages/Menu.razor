@@ -1,0 +1,198 @@
+﻿@page "/menu"
+@rendermode InteractiveServer
+@using Domain.Models
+@using Framework.Repository
+@using Microsoft.AspNetCore.Authorization
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IMenuRepository MenuRepo
+
+@attribute [Authorize]
+
+<h3 class="mb-3">Menu Management System</h3>
+
+<div class="container mt-4">
+
+    <div class="card p-4 shadow-sm mb-4">
+
+        <div class="row mb-3">
+            <div class="col-md-2">
+                <label>Code:</label>
+            </div>
+            <div class="col-md-4">
+                <input class="form-control" @bind="InputCode" />
+            </div>
+
+            <div class="col-md-2">
+                <label>Menu Name:</label>
+            </div>
+            <div class="col-md-4">
+                <input class="form-control" @bind="InputName" />
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-2">
+                <label>Price:</label>
+            </div>
+            <div class="col-md-4">
+                <input type="number" class="form-control" @bind="InputPrice" />
+            </div>
+
+            <div class="col-md-6 d-flex">
+                <button class="btn btn-success me-2" @onclick="Add">+ Add</button>
+                <button class="btn btn-primary me-2" @onclick="Update">Update</button>
+                <button class="btn btn-danger" @onclick="Delete">Delete</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card p-4 shadow-sm">
+
+        <div class="d-flex mb-3">
+            <input class="form-control me-2 w-25" placeholder=""
+                   @bind="SearchText" />
+
+            <button class="btn btn-secondary me-2" @onclick="Search">Search</button>
+            <button class="btn btn-info" @onclick="Refresh">Refresh</button>
+        </div>
+
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Name</th>
+                    <th>Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var menu in FilteredMenus)
+                {
+                    <tr @onclick="() => SelectMenu(menu)" style="cursor:pointer; @(SelectedMenu?.Id == menu.Id ? "background-color: #e3f2fd;" : "")">
+                        <td>@menu.Code</td>
+                        <td>@menu.Name</td>
+                        <td>@menu.Price.ToString("C")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+    </div>
+
+</div>
+
+@code {
+    string InputCode = "";
+    string InputName = "";
+    decimal InputPrice = 0;
+    string SearchText = "";
+
+    List<MenuModel> Menus = new();
+    List<MenuModel> FilteredMenus = new();
+
+    MenuModel? SelectedMenu;
+
+    protected override void OnInitialized()
+    {
+        Refresh();
+    }
+
+    async Task Add()
+    {
+        if (string.IsNullOrWhiteSpace(InputCode) || string.IsNullOrWhiteSpace(InputName))
+        {
+            await JS.InvokeVoidAsync("alert", "Please fill all fields.");
+            return;
+        }
+
+        if (InputPrice <= 0)
+        {
+            await JS.InvokeVoidAsync("alert", "Price must be a valid number greater than 0.");
+            return;
+        }
+
+        var menu = new MenuModel
+        {
+            Code = InputCode,
+            Name = InputName,
+            Price = InputPrice
+        };
+
+        MenuRepo.CreateMenu(menu);
+
+        Refresh();
+        Clear();
+    }
+
+    async Task Update()
+    {
+        if (SelectedMenu == null)
+        {
+            await JS.InvokeVoidAsync("alert", "Please select a menu first.");
+            return;
+        }
+
+        
+
+        SelectedMenu.Code = InputCode;
+        SelectedMenu.Name = InputName;
+        SelectedMenu.Price = InputPrice;
+
+        MenuRepo.UpdateMenu(SelectedMenu);
+
+        Refresh();
+        Clear();
+    }
+
+    async Task Delete()
+    {
+        if (SelectedMenu == null)
+        {
+            await JS.InvokeVoidAsync("alert", "Please select a menu to delete.");
+            return;
+        }
+
+        MenuRepo.DeleteMenu(SelectedMenu.Id);
+
+        Refresh();
+        Clear();
+    }
+
+    void Search()
+    {
+        if (string.IsNullOrWhiteSpace(SearchText))
+        {
+            FilteredMenus = Menus.ToList();
+        }
+        else
+        {
+            FilteredMenus = Menus
+                .Where(x => x.Code.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
+                           x.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+    }
+
+    void Refresh()
+    {
+        Menus = MenuRepo.GetAllMenus().ToList();
+        FilteredMenus = Menus.ToList();
+    }
+
+    void SelectMenu(MenuModel item)
+    {
+        SelectedMenu = item;
+        InputCode = item.Code;
+        InputName = item.Name;
+        InputPrice = item.Price;
+    }
+
+    void Clear()
+    {
+        InputCode = "";
+        InputName = "";
+        InputPrice = 0;
+        SelectedMenu = null;
+    }
+}

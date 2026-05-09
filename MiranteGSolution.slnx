@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="Database/Database.sqlproj" Id="a6adf939-f414-4c80-bac8-dc4923822cdb">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="Domain/Domain.csproj" />
+  <Project Path="Framework/Framework.csproj" />
+  <Project Path="MenuBlazor/MenuBlazor.csproj" />
+  <Project Path="MenuWpf/MenuWpf.csproj" />
+</Solution>
